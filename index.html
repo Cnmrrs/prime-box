@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prime Box</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primeBlue: '#176DA6',
+                        primeRed: '#990030',
+                        primeGray: '#464646',
+                        primeDark: '#0a0a0a',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        tech: ['Rajdhani', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'neon-blue': '0 0 15px rgba(23, 109, 166, 0.6), 0 0 30px rgba(23, 109, 166, 0.2)',
+                        'neon-red': '0 0 15px rgba(153, 0, 48, 0.6), 0 0 30px rgba(153, 0, 48, 0.2)',
+                        'neon-white': '0 0 10px rgba(255, 255, 255, 0.4), 0 0 20px rgba(255, 255, 255, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #050505;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(23, 109, 166, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(153, 0, 48, 0.15) 0%, transparent 40%);
+            color: #e5e5e5;
+            overflow-x: hidden;
+        }
+
+        .glass-panel {
+            background: rgba(25, 25, 25, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid #464646;
+            box-shadow: 0 10px 40px -10px rgba(0,0,0,0.8);
+        }
+
+        .input-cyber {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #464646;
+            transition: all 0.3s ease;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            letter-spacing: 1px;
+        }
+
+        .input-cyber:focus {
+            border-color: #176DA6;
+            box-shadow: 0 0 15px rgba(23, 109, 166, 0.4);
+            outline: none;
+        }
+
+        .tab-btn {
+            position: relative;
+            transition: all 0.3s;
+            color: #888;
+        }
+        .tab-btn.active {
+            color: white;
+            background: linear-gradient(90deg, #176DA6 0%, transparent 100%);
+        }
+        .tab-btn.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: #176DA6;
+            box-shadow: 0 0 10px #176DA6;
+        }
+
+        .btn-glow {
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .btn-glow::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, rgba(255,255,255,0.1), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.4s;
+            z-index: -1;
+        }
+        .btn-glow:hover::after {
+            transform: translateX(100%);
+        }
+        .btn-glow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+
+        @keyframes unlockFlash {
+            0% { border-color: #176DA6; box-shadow: 0 0 0 0 rgba(23, 109, 166, 0.7); }
+            50% { border-color: #fff; box-shadow: 0 0 20px 10px rgba(23, 109, 166, 0.5); }
+            100% { border-color: #176DA6; box-shadow: 0 0 10px 0 rgba(23, 109, 166, 0.3); }
+        }
+        .animate-unlock {
+            animation: unlockFlash 0.8s ease-out;
+        }
+
+        /* Modal Animation */
+        .modal-enter {
+            animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes modalPop {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Generated Code Style */
+        .code-display {
+            font-family: 'Rajdhani', monospace;
+            background: linear-gradient(90deg, #111, #222, #111);
+            border: 1px dashed #464646;
+            letter-spacing: 4px;
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #464646; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #176DA6; }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col">
+
+    <!-- LOGIN / REGISTER OVERLAY -->
+    <div id="authOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-95 backdrop-blur-md p-4 transition-opacity duration-500">
+        <div class="glass-panel w-full max-w-md rounded-xl overflow-hidden relative border-t-4 border-primeBlue">
+            <div class="p-8">
+                <div class="text-center mb-8">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-primeBlue to-primeRed mb-4 shadow-neon-blue">
+                        <i data-lucide="box" class="text-white w-8 h-8"></i>
+                    </div>
+                    <h1 class="text-4xl font-tech font-bold text-white tracking-widest">PRIME BOX</h1>
+                    <p class="text-primeBlue text-sm font-bold tracking-[0.2em] mt-2">OYUN GİRİŞ SİSTEMİ</p>
+                </div>
+
+                <div class="flex flex-col gap-2 mb-6">
+                    <button onclick="switchTab('login')" id="tab-login" class="tab-btn active w-full text-left p-3 font-bold text-lg rounded bg-white bg-opacity-5 hover:bg-opacity-10">GİRİŞ YAP</button>
+                    <button onclick="switchTab('register')" id="tab-register" class="tab-btn w-full text-left p-3 font-bold text-lg rounded bg-white bg-opacity-5 hover:bg-opacity-10">KAYIT OL</button>
+                </div>
+
+                <div id="form-login" class="space-y-4 animate-fade-in">
+                    <input type="text" id="loginUser" class="input-cyber w-full p-4 rounded text-lg font-bold" placeholder="KULLANICI ADI">
+                    <input type="password" id="loginPass" class="input-cyber w-full p-4 rounded text-lg font-bold" placeholder="ŞİFRE">
+                    <button onclick="handleLogin()" class="btn-glow w-full bg-primeBlue hover:bg-blue-600 text-white py-4 rounded font-tech text-xl font-bold tracking-wider shadow-neon-blue mt-2">BAĞLAN</button>
+                </div>
+
+                <div id="form-register" class="space-y-4 hidden">
+                    <input type="text" id="regUser" class="input-cyber w-full p-4 rounded text-lg font-bold" placeholder="YENİ KULLANICI ADI">
+                    <input type="password" id="regPass" class="input-cyber w-full p-4 rounded text-lg font-bold" placeholder="ŞİFRE BELİRLE">
+                    <button onclick="handleRegister()" class="btn-glow w-full bg-primeRed hover:bg-red-700 text-white py-4 rounded font-tech text-xl font-bold tracking-wider shadow-neon-red mt-2">HESAP OLUŞTUR</button>
+                </div>
+
+                <div id="authMsg" class="mt-4 text-center text-sm font-bold h-6"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="mainApp" class="hidden flex-1 flex flex-col relative">
+        <header class="glass-panel border-b border-primeGray sticky top-0 z-40 bg-opacity-90">
+            <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+                <div class="flex items-center gap-4">
+                    <div class="bg-gradient-to-r from-primeBlue to-blue-500 p-2.5 rounded shadow-neon-blue">
+                        <i data-lucide="gamepad-2" class="text-white w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-tech font-bold text-2xl leading-none text-white tracking-wide">PRIME BOX</h2>
+                        <div class="flex items-center gap-2">
+                            <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                            <span class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">SİSTEM ONLİNE</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-6">
+                    <div class="hidden md:block text-right">
+                        <span class="block text-[10px] text-primeBlue font-bold tracking-widest mb-1">HOŞGELDİN</span>
+                        <span id="displayUsername" class="block font-tech font-bold text-xl text-white leading-none">PLAYER</span>
+                    </div>
+                    <button onclick="logout()" class="group relative bg-primeGray bg-opacity-50 p-3 rounded-lg hover:bg-primeRed transition-colors">
+                        <i data-lucide="log-out" class="w-5 h-5 text-gray-300 group-hover:text-white"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-10 border-b border-primeGray pb-4">
+                <div>
+                    <h2 class="text-4xl font-tech font-bold text-white mb-2 tracking-wide">OYUN PAKETLERİ</h2>
+                    <p class="text-gray-400 text-sm">Hesabınıza tanımlı paketleri yönetin veya yeni kod girin.</p>
+                </div>
+                <div class="hidden md:flex gap-2 mt-4 md:mt-0">
+                    <span class="px-3 py-1 rounded bg-primeBlue bg-opacity-20 border border-primeBlue text-primeBlue text-xs font-bold">ANP: Aktif</span>
+                    <span class="px-3 py-1 rounded bg-primeRed bg-opacity-20 border border-primeRed text-primeRed text-xs font-bold">Secure: True</span>
+                </div>
+            </div>
+
+            <!-- Grid -->
+            <div id="packagesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-6"></div>
+        </main>
+
+        <footer class="glass-panel border-t border-primeGray py-6 mt-auto">
+            <div class="max-w-7xl mx-auto px-6 text-center md:text-left flex flex-col md:flex-row justify-between items-center text-gray-500 text-xs font-tech tracking-wider">
+                <p>&copy; 2026 PRIME BOX SYSTEMS. ALL RIGHTS RESERVED.</p>
+                <div class="flex gap-4 mt-2 md:mt-0"><span>STATUS: OPERATIONAL</span><span>SERVER: EU-WEST</span></div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- DYNAMIC GAME MODAL -->
+    <div id="gameModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-90 backdrop-blur-md hidden p-4">
+        <div class="glass-panel w-full max-w-lg rounded-xl overflow-hidden relative border-t-4 border-primeBlue modal-enter">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i data-lucide="x" class="w-6 h-6"></i></button>
+            <div id="modalContent" class="p-8 text-center">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-8 right-8 translate-y-40 transition-transform duration-300 z-50">
+        <div class="glass-panel p-0 rounded-r-lg border-l-4 flex overflow-hidden shadow-2xl" id="toastBorder">
+            <div class="p-4 bg-black bg-opacity-30 flex items-center justify-center" id="toastIconBg">
+                <div id="toastIcon"></div>
+            </div>
+            <div class="p-4 pr-8">
+                <h4 id="toastTitle" class="font-tech font-bold text-lg tracking-wide uppercase">Bildirim</h4>
+                <p id="toastMessage" class="text-xs text-gray-300 font-sans">İçerik</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* --- SES SİSTEMİ --- */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const SFX = {
+            playTone: (freq, type, duration, vol=0.1) => {
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + duration);
+            },
+            hover: () => SFX.playTone(200, 'sine', 0.05, 0.02),
+            click: () => SFX.playTone(800, 'triangle', 0.1, 0.05),
+            error: () => { SFX.playTone(150, 'sawtooth', 0.1, 0.1); setTimeout(() => SFX.playTone(100, 'sawtooth', 0.2, 0.1), 100); },
+            success: () => { SFX.playTone(600, 'sine', 0.1, 0.05); setTimeout(() => SFX.playTone(1200, 'sine', 0.3, 0.05), 100); },
+            unlock: () => { SFX.playTone(400, 'square', 0.1, 0.05); setTimeout(() => SFX.playTone(500, 'square', 0.1, 0.05), 100); setTimeout(() => SFX.playTone(800, 'square', 0.4, 0.1), 200); },
+            pop: () => SFX.playTone(1000, 'sine', 0.05, 0.05)
+        };
+
+        /* --- VERİ YAPISI --- */
+        const PACKAGES = [
+            {
+                id: 'old-gamer',
+                title: "OLD BUT GAMER",
+                price: "25 ANP/Yıllık",
+                desc: "Eski oyunlar ve nostalji kuşağı.",
+                icon: "joystick",
+                theme: "border-gray-500",
+                action: 'redirect',
+                url: "https://emupedia.net/beta/emuos/",
+                staticCodes: ["OBGPB01", "PBOLD5654"],
+                pattern: null 
+            },
+            {
+                id: 'prime-games',
+                title: "PRIME GAMES",
+                price: "65 ANP/Yıllık",
+                desc: "Her şeyin olduğu paket. Menüden seçim yap.",
+                icon: "crown",
+                theme: "border-primeBlue shadow-neon-blue",
+                action: 'menu',
+                options: [
+                    { name: "Old But Gamer", type: 'url', val: "https://emupedia.net/beta/emuos/", icon: "joystick" },
+                    { name: "For Free Time", type: 'code', prefix: "PBFFT", icon: "bike" },
+                    { name: "Better Games", type: 'code', prefix: "PBBG", icon: "blocks" },
+                ],
+                staticCodes: ["PGBP01", "PBPG5654"],
+                pattern: null
+            },
+            {
+                id: 'free-time',
+                title: "FOR FREE TIME",
+                price: "35 ANP/Yıllık",
+                desc: "Spor, macera ve Boş Zaman İsteyen Oyunlar. Kodunuz anında oluşturulur. Bu Kodu JokerCell Bayisinde Prime Box Yetkilisine İletin",
+                icon: "bike",
+                theme: "border-green-600",
+                action: 'generate',
+                prefix: "PBFFT",
+                staticCodes: ["FFTPB01", "PBFFT5654"],
+                pattern: /^PBFFT\d{5}$/
+            },
+            {
+                id: 'better-games',
+                title: "BETTER GAMES",
+                price: "15 ANP/Yıllık",
+                desc: "Oyun Kodları. Kodunuz ekrana yansıtılır. Bu Kodu JokerCell Bayisinde Prime Box Yetkilisine İletin",
+                icon: "blocks",
+                theme: "border-primeRed shadow-neon-red",
+                action: 'generate',
+                prefix: "PBBG",
+                staticCodes: ["BGPB01", "PBBG5654"],
+                pattern: /^PBBG\d{5}$/
+            },
+            {
+                id: 'free-pkg',
+                title: "ÜCRETSİZ PAKET",
+                price: "ÜCRETSİZ",
+                desc: "Ücretsiz De Oyun Oynanır.",
+                icon: "github",
+                theme: "border-gray-400 shadow-neon-white",
+                action: 'redirect',
+                url: "https://github.com/cnmrrs",
+                staticCodes: [],
+                pattern: null,
+                isFree: true
+            }
+        ];
+
+        let currentUser = null;
+        let db = {};
+
+        /* --- BAŞLATMA --- */
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadDB();
+            const savedSession = localStorage.getItem('primebox_session_v3');
+            if (savedSession && db[savedSession]) login(savedSession, null, true);
+            document.querySelectorAll('button').forEach(btn => btn.addEventListener('mouseenter', () => SFX.hover()));
+        });
+
+        function loadDB() {
+            const data = localStorage.getItem('primebox_users_v3');
+            db = data ? JSON.parse(data) : {};
+        }
+
+        function saveDB() {
+            localStorage.setItem('primebox_users_v3', JSON.stringify(db));
+        }
+
+        /* --- AUTH --- */
+        function switchTab(tab) {
+            SFX.click();
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            document.getElementById('form-login').classList.add('hidden');
+            document.getElementById('form-register').classList.add('hidden');
+            document.getElementById(`form-${tab}`).classList.remove('hidden');
+            document.getElementById('authMsg').innerText = '';
+        }
+
+        function handleRegister() {
+            const user = document.getElementById('regUser').value.trim();
+            const pass = document.getElementById('regPass').value.trim();
+            const msg = document.getElementById('authMsg');
+            if (!user || !pass) return showError(msg, "Bilgileri eksiksiz doldurun.");
+            if (db[user]) return showError(msg, "Kullanıcı adı alınmış.");
+            db[user] = { password: pass, unlocks: [] };
+            saveDB();
+            msg.className = "mt-4 text-center text-sm font-bold text-green-500"; msg.innerText = "Kayıt Başarılı!"; SFX.success();
+            setTimeout(() => login(user, pass, true), 1000);
+        }
+
+        function handleLogin() {
+            const user = document.getElementById('loginUser').value.trim();
+            const pass = document.getElementById('loginPass').value.trim();
+            login(user, pass, false);
+        }
+
+        function login(user, pass, isAuto) {
+            const msg = document.getElementById('authMsg');
+            if (!db[user]) { if(!isAuto) showError(msg, "Kullanıcı bulunamadı."); return; }
+            if (!isAuto && db[user].password !== pass) { showError(msg, "Hatalı şifre."); return; }
+            if(!isAuto) SFX.success();
+            currentUser = user;
+            localStorage.setItem('primebox_session_v3', user);
+            document.getElementById('displayUsername').innerText = user.toUpperCase();
+            const overlay = document.getElementById('authOverlay');
+            overlay.classList.add('opacity-0');
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                renderPackages();
+            }, 500);
+        }
+
+        function logout() { SFX.click(); localStorage.removeItem('primebox_session_v3'); location.reload(); }
+        function showError(el, text) { SFX.error(); el.className = "mt-4 text-center text-sm font-bold text-primeRed"; el.innerText = text; }
+
+        /* --- PAKET SİSTEMİ --- */
+        function renderPackages() {
+            const grid = document.getElementById('packagesGrid');
+            grid.innerHTML = '';
+            const userUnlocks = db[currentUser].unlocks || [];
+
+            PACKAGES.forEach(pkg => {
+                const isUnlocked = userUnlocks.includes(pkg.id) || pkg.isFree;
+                let themeColor = pkg.theme.includes('primeRed') ? 'text-primeRed' : 
+                                 pkg.theme.includes('primeBlue') ? 'text-primeBlue' : 
+                                 pkg.theme.includes('green') ? 'text-green-500' : 'text-gray-400';
+                
+                if(isUnlocked && !pkg.isFree) themeColor = 'text-white';
+                if(pkg.isFree) themeColor = 'text-white';
+
+                const btnAction = isUnlocked ? `
+                    <div class="mt-auto">
+                        <div class="py-2 mb-3 bg-white bg-opacity-5 rounded text-center">
+                            <span class="text-green-400 text-xs font-bold tracking-widest flex items-center justify-center gap-2">
+                                <i data-lucide="check-circle" class="w-4 h-4"></i> ${pkg.isFree ? 'ÜCRETSİZ ERİŞİM' : 'PAKET AKTİF'}
+                            </span>
+                        </div>
+                        <button onclick="handlePlay('${pkg.id}')" class="btn-glow w-full bg-primeBlue hover:bg-blue-600 text-white font-bold py-3 rounded uppercase tracking-wider text-sm flex items-center justify-center gap-2">
+                            <i data-lucide="play" class="w-4 h-4"></i> ${pkg.action === 'menu' ? 'SEÇİM YAP' : pkg.action === 'generate' ? 'KOD OLUŞTUR' : 'GİT'}
+                        </button>
+                    </div>
+                ` : `
+                    <div class="mt-auto space-y-3">
+                        <div class="text-right"><span class="text-xl font-tech font-bold text-white">${pkg.price}</span></div>
+                        <input type="text" id="code-${pkg.id}" placeholder="KOD GİRİNİZ" class="input-cyber w-full p-3 rounded text-center text-sm font-bold uppercase tracking-wider">
+                        <button onclick="redeem('${pkg.id}')" class="btn-glow w-full bg-primeGray hover:bg-gray-600 text-white font-bold py-3 rounded uppercase tracking-wider text-sm flex items-center justify-center gap-2">
+                            <i data-lucide="shopping-cart" class="w-4 h-4"></i> AKTİFLEŞTİR
+                        </button>
+                    </div>
+                `;
+
+                grid.innerHTML += `
+                    <div id="card-${pkg.id}" class="glass-panel p-6 rounded-xl border ${isUnlocked ? (pkg.isFree ? 'border-gray-400' : 'border-primeBlue shadow-neon-blue') : pkg.theme} flex flex-col h-full relative group transition-all duration-300 hover:bg-gray-800">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 rounded-lg bg-black border border-gray-700 shadow-lg group-hover:scale-110 transition-transform"><i data-lucide="${pkg.icon}" class="w-8 h-8 ${themeColor}"></i></div>
+                            ${!isUnlocked ? '<i data-lucide="lock" class="w-5 h-5 text-gray-500"></i>' : ''}
+                        </div>
+                        <h3 class="font-tech font-bold text-2xl text-white mb-2 uppercase">${pkg.title}</h3>
+                        <p class="text-gray-400 text-sm mb-6 border-l-2 border-gray-600 pl-3 leading-relaxed min-h-[40px]">${pkg.desc}</p>
+                        ${btnAction}
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        function redeem(id) {
+            SFX.click();
+            const pkg = PACKAGES.find(p => p.id === id);
+            const input = document.getElementById(`code-${id}`);
+            const code = input.value.trim().toUpperCase();
+
+            if (!code) { showErrorToast('HATA', 'Lütfen bir kod giriniz.', input); return; }
+
+            let isValid = false;
+            if (pkg.staticCodes.includes(code)) isValid = true;
+            else if (pkg.pattern && pkg.pattern.test(code)) isValid = true;
+
+            if (isValid) {
+                SFX.unlock();
+                db[currentUser].unlocks.push(id);
+                saveDB();
+                document.getElementById(`card-${id}`).classList.add('animate-unlock');
+                showToast('success', 'BAŞARILI', `${pkg.title} paketi tanımlandı!`);
+                setTimeout(renderPackages, 1200);
+            } else {
+                showErrorToast('GEÇERSİZ KOD', 'Bu kod geçerli değil.', input);
+            }
+        }
+
+        /* --- OYUN MANTIĞI & MODAL --- */
+        function handlePlay(id) {
+            SFX.click();
+            const pkg = PACKAGES.find(p => p.id === id);
+            
+            if (pkg.action === 'redirect') {
+                showToast('success', 'YÖNLENDİRİLİYOR', 'Bağlantı açılıyor...');
+                setTimeout(() => window.open(pkg.url, '_blank'), 1500);
+            } 
+            else if (pkg.action === 'generate') {
+                const code = generateGameCode(pkg.prefix);
+                openModal(`
+                    <div class="flex flex-col items-center animate-fade-in">
+                        <div class="w-20 h-20 rounded-full bg-primeRed bg-opacity-20 flex items-center justify-center mb-6">
+                             <i data-lucide="key" class="w-10 h-10 text-primeRed"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold font-tech text-white mb-2">OYUN ERİŞİM KODUNUZ</h3>
+                        <p class="text-gray-400 text-sm mb-6">Bu kodu oyun giriş ekranında kullanın.</p>
+                        
+                        <div class="code-display text-4xl text-primeBlue p-6 rounded-lg w-full text-center mb-6">
+                            ${code}
+                        </div>
+                        
+                        <button onclick="copyToClipboard('${code}')" class="btn-glow w-full bg-primeGray hover:bg-gray-600 text-white py-3 rounded font-bold">
+                            KODU KOPYALA
+                        </button>
+                    </div>
+                `);
+            }
+            else if (pkg.action === 'menu') {
+                let optionsHtml = `<div class="grid grid-cols-1 gap-4 w-full mt-4">`;
+                pkg.options.forEach(opt => {
+                    const safeName = opt.name.replace(/'/g, "\\'");
+                    const safeVal = opt.val ? opt.val.replace(/'/g, "\\'") : '';
+                    const safePrefix = opt.prefix ? opt.prefix.replace(/'/g, "\\'") : '';
+
+                    optionsHtml += `
+                        <button onclick="handleSubOption('${opt.type}', '${safeVal}', '${safePrefix}', '${safeName}')" class="group flex items-center gap-4 p-4 rounded-lg bg-black bg-opacity-40 border border-gray-700 hover:border-primeBlue hover:bg-opacity-60 transition-all text-left">
+                            <div class="p-2 rounded bg-gray-800 group-hover:bg-primeBlue transition-colors">
+                                <i data-lucide="${opt.icon}" class="w-6 h-6 text-white"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-white font-tech text-lg">${opt.name}</h4>
+                                <p class="text-xs text-gray-400">${opt.type === 'url' ? 'Harici Bağlantı' : 'Kod Üretimi'}</p>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-gray-500 ml-auto group-hover:text-primeBlue"></i>
+                        </button>
+                    `;
+                });
+                optionsHtml += `</div>`;
+
+                openModal(`
+                    <div class="flex flex-col items-center w-full">
+                        <h3 class="text-3xl font-bold font-tech text-white mb-1">${pkg.title}</h3>
+                        <p class="text-primeBlue text-xs font-bold tracking-widest uppercase mb-6">OYUN MODU SEÇİN</p>
+                        ${optionsHtml}
+                    </div>
+                `);
+            }
+        }
+
+        function handleSubOption(type, val, prefix, name) {
+            SFX.click();
+            if (type === 'url') {
+                closeModal();
+                showToast('success', 'BAŞLATILIYOR', `${name} başlatılıyor...`);
+                setTimeout(() => window.open(val, '_blank'), 1000);
+            } else {
+                const code = generateGameCode(prefix);
+                openModal(`
+                     <div class="flex flex-col items-center animate-fade-in">
+                        <div class="w-16 h-16 rounded-full bg-primeBlue bg-opacity-20 flex items-center justify-center mb-4">
+                             <i data-lucide="terminal" class="w-8 h-8 text-primeBlue"></i>
+                        </div>
+                        <h3 class="text-xl font-bold font-tech text-white mb-2">${name}</h3>
+                        <p class="text-gray-400 text-xs mb-4">ÖZEL SUNUCU KODUNUZ OLUŞTURULDU</p>
+                        
+                        <div class="code-display text-3xl text-white p-4 rounded border border-primeBlue bg-black w-full text-center mb-6">
+                            ${code}
+                        </div>
+                        
+                        <div class="flex gap-2 w-full">
+                            <button onclick="handlePlay('prime-games')" class="flex-1 py-2 rounded border border-gray-600 text-gray-400 hover:text-white hover:border-white text-sm">GERİ</button>
+                            <button onclick="copyToClipboard('${code}')" class="flex-1 py-2 rounded bg-primeBlue text-white font-bold text-sm hover:bg-blue-600">KOPYALA</button>
+                        </div>
+                    </div>
+                `);
+            }
+        }
+
+        function generateGameCode(prefix) {
+            const randomNum = Math.floor(10000 + Math.random() * 90000);
+            return `${prefix}-${randomNum}`;
+        }
+
+        /* --- MODAL YÖNETİMİ --- */
+        function openModal(content) {
+            const modal = document.getElementById('gameModal');
+            const container = document.getElementById('modalContent');
+            container.innerHTML = content;
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+            SFX.pop();
+        }
+
+        function closeModal() {
+            document.getElementById('gameModal').classList.add('hidden');
+        }
+        
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('success', 'KOPYALANDI', 'Kod panoya kopyalandı.');
+                SFX.success();
+            });
+        }
+
+        /* --- TOAST --- */
+        function showToast(type, title, msg) {
+            const toast = document.getElementById('toast');
+            const tTitle = document.getElementById('toastTitle');
+            const tMsg = document.getElementById('toastMessage');
+            const tBorder = document.getElementById('toastBorder');
+            const tIcon = document.getElementById('toastIcon');
+            const tIconBg = document.getElementById('toastIconBg');
+
+            tTitle.innerText = title; tMsg.innerText = msg;
+
+            if (type === 'success') {
+                tBorder.className = 'glass-panel p-0 rounded-r-lg border-l-4 border-primeBlue flex overflow-hidden shadow-neon-blue';
+                tIconBg.className = 'p-4 bg-primeBlue bg-opacity-20 flex items-center justify-center';
+                tIcon.innerHTML = `<i data-lucide="check" class="text-primeBlue w-6 h-6"></i>`;
+                tTitle.className = "font-tech font-bold text-lg tracking-wide uppercase text-primeBlue";
+            } else {
+                tBorder.className = 'glass-panel p-0 rounded-r-lg border-l-4 border-primeRed flex overflow-hidden shadow-neon-red';
+                tIconBg.className = 'p-4 bg-primeRed bg-opacity-20 flex items-center justify-center';
+                tIcon.innerHTML = `<i data-lucide="alert-triangle" class="text-primeRed w-6 h-6"></i>`;
+                tTitle.className = "font-tech font-bold text-lg tracking-wide uppercase text-primeRed";
+            }
+            lucide.createIcons();
+            toast.classList.remove('translate-y-40');
+            setTimeout(() => toast.classList.add('translate-y-40'), 3000);
+        }
+
+        function showErrorToast(title, msg, inputEl) {
+            SFX.error();
+            inputEl.value = '';
+            inputEl.classList.add('border-primeRed');
+            showToast('error', title, msg);
+            setTimeout(() => inputEl.classList.remove('border-primeRed'), 1000);
+        }
+    </script>
+</body>
+</html>
